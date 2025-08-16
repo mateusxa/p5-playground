@@ -1,40 +1,49 @@
 
 let position;
 let velocity
-let ballon1;
-let ballon2;
+let ball1;
+let ball2;
 let gravity
+let liquid;
 
 function setup() {
   createCanvas(500, 500);
 
-  ballon1 = new Ballon(width / 2, 50, 50);
-  ballon2 = new Ballon(width / 4, 25, 25);
+  ball1 = new Ball(width / 2, 50, 50);
+  ball2 = new Ball(width / 4, 25, 25);
   gravity = createVector(0, 10);
+
+  const c = 0.5;
+  liquid = new Liquid(0, height / 1.5, width, height, c);
 }
 
 function draw() {
-  background(220);
-  ballon1.applyForce(gravity);
-  ballon2.applyForce(gravity);
-  
-  const wind = createVector(random(), random()).mult(random(0, 10));
+  background(245);
 
-  if (mouseIsPressed) {
-    // ballon1.applyForce(wind);
-    // ballon2.applyForce(wind);
-    const frictionVector = ballon1.cacluteFrictionVector()
-    ballon1.applyForce(frictionVector)
+  liquid.show();
+
+  ball1.applyForce(gravity);
+  ball2.applyForce(gravity);
+  
+  // const wind = createVector(random(), random()).mult(random(0, 10));
+
+  if (liquid.contains(ball1)) {
+    const drag = liquid.calculateDragVector(ball1.velocity);
+    ball1.applyForce(drag);
+  }
+  if (liquid.contains(ball2)) {
+    const drag = liquid.calculateDragVector(ball2.velocity);
+    ball2.applyForce(drag);
   }
 
-  ballon1.update();
-  ballon2.update();
+  ball1.update();
+  ball2.update();
 
-  ballon1.show();
-  ballon2.show();
+  ball1.show();
+  ball2.show();
 }
 
-class Ballon {
+class Ball {
   constructor(x, y, mass) {
     this.position = createVector(x, y);
     this.velocity = createVector(0, 0);
@@ -100,8 +109,23 @@ class Liquid {
     this.c = c
   }
 
-  draw() {
-    fill('light-blue');
+  show() {
+    fill(173, 216, 230);
+    noStroke();
     rect(this.x, this.y, this.w, this.h)
+  }
+
+  calculateDragVector(velocity) {
+    // fDrag = (v.mag())ˆ2 * cd * -1 * v
+    const speed = velocity.mag()
+    const dragMag = speed * speed * this.c
+    const dragDir = velocity.copy().normalize().mult(-1)
+    return dragDir.setMag(dragMag).copy();
+  }
+
+  contains(ball) {
+    const position = ball.position;
+    return (position.x > this.x && position.x < this.x + this.w &&
+            position.y > this.y && position.y < this.y + this.h);
   }
 }
